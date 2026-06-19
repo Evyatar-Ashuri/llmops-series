@@ -3,13 +3,13 @@ version: "3.9"
 services:
   app:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     container_name: llmops-series-app
     ports:
       - "8000:8000"
     volumes:
-      - .:/app
+      - ./backend:/app
     env_file:
       - .env
     environment:
@@ -82,11 +82,11 @@ services:
 
   celery_worker:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     container_name: llmops-series-celery-worker
     volumes:
-      - .:/app
+      - ./backend:/app
     env_file:
       - .env
     environment:
@@ -115,11 +115,11 @@ services:
 
   flower:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     container_name: llmops-series-flower
     volumes:
-      - .:/app
+      - ./backend:/app
     env_file:
       - .env
     environment:
