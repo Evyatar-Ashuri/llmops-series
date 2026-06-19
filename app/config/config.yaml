@@ -1,0 +1,19 @@
+embedding_model:
+  provider: "ollama"
+  model_name: "nomic-embed-text"
+  base_url: "http://host.docker.internal:11434"
+
+retriever:
+  host: "qdrant"
+  port: 6333
+  collection_name: "document_chunks"
+  top_k: 10
+  search_type: "mmr"
+  fetch_k: 20
+  lambda_mult: 0.5
+
+llm:
+  provider: "ollama"
+  model_name: "mistral"
+  temperature: 0
+  base_url: "http://host.docker.internal:11434"

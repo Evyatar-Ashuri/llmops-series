@@ -1,0 +1,54 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env/
+.pytest_cache/
+.python-version
+
+# --- UV (Keep uv.lock, but ignore the tool's temp files if any) ---
+# .uv
+
+# --- OS Specific ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# --- Databases & Local Storage ---
+*.db
+*.sqlite3
+/data/
+/faiss_index/
+/qdrant_storage/
+/static/uploads/
+
+# --- Environment Secrets ---
+.env
+.env.*
+! .env.example
+
+# --- Notebooks ---
+.ipynb_checkpoints/
+
+# --- IDEs ---
+.vscode/
+.cursor/
+.idea/
+*.swp
+*.swo
+
+# --- Logs ---
+*.log
+logs/
+
+# --- Docker ---
+.docker/
+
+# --- Credentials ---
+client_secret.json

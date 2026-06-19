@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG Portal</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Conversational RAG</h1>
+
+    <div class="toolbar">
+      <button id="new-session-btn" type="button">New Chat</button>
+      <a href="/auth/google/logout">Logout</a>
+    </div>
+
+    <section class="session-panel">
+      <p><strong>Current session:</strong> <span id="current-session-id">None</span></p>
+      <p id="session-status"></p>
+    </section>
+
+    <section class="upload-panel">
+      <h2>Upload</h2>
+      <form id="upload-form">
+        <input id="file-input" type="file" name="files" />
+        <button type="submit">Upload</button>
+      </form>
+    </section>
+
+    <section class="chat-panel">
+      <h2>Chat</h2>
+      <form id="chat-form">
+        <textarea id="message-input" placeholder="Ask something..."></textarea>
+        <button type="submit">Send</button>
+      </form>
+      <div id="chat-output"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

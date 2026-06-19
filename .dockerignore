@@ -1,0 +1,7 @@
+.git
+__pycache__
+notebook/
+test/
+.env
+faiss_index/
+data/
