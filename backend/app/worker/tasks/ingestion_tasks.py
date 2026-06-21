@@ -1,7 +1,7 @@
 import asyncio
 from uuid import UUID
 
-from app.auth.database import async_session_maker
+from app.worker.db import AsyncSessionLocal
 from app.core.container.repositories import get_file_storage, get_session_repository
 from app.repositories.sqlalchemy_chat_session_repository import (
     SQLAlchemyChatSessionRepository,
@@ -15,7 +15,7 @@ def ingest_document_task(self, session_id: str, user_id: str, file_keys: list[st
     try:
 
         async def run():
-            async with async_session_maker() as db:
+            async with AsyncSessionLocal() as db:
                 chat_session_repository = SQLAlchemyChatSessionRepository(db)
 
                 service = IngestionService(

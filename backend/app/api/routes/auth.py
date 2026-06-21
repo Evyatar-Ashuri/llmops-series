@@ -9,6 +9,7 @@ from fastapi_users.router.oauth import STATE_TOKEN_AUDIENCE
 
 from app.auth.schemas import UserCreate, UserRead, UserUpdate
 from app.auth.service import auth_backend, fastapi_users, google_oauth_client
+from app.core.frontend_config import frontend_url, google_oauth_redirect_uri
 from app.core.logging import get_logger
 from app.auth.service import IS_PRODUCTION
 
@@ -55,8 +56,9 @@ def include_auth_routers(app):
 
         state = generate_jwt(state_data, OAUTH_STATE_SECRET)
 
+        redirect_uri = google_oauth_redirect_uri()
         authorization_url = await google_oauth_client.get_authorization_url(
-            "http://localhost:8000/auth/google/callback",
+            redirect_uri,
             state=state,
             scope=["openid", "email", "profile"],
         )
@@ -82,7 +84,7 @@ def include_auth_routers(app):
         try:
             token = await google_oauth_client.get_access_token(
                 code,
-                "http://localhost:8000/auth/google/callback",
+                google_oauth_redirect_uri(),
             )
         except Exception as exc:
             logger.error(f"Failed to exchange code for token: {str(exc)}")
@@ -136,7 +138,7 @@ def include_auth_routers(app):
         logger.info(f"User {account_email} logged in successfully via Google")
 
         redirect_response = RedirectResponse(
-            url="/",
+            url=frontend_url("/chat"),
             status_code=status.HTTP_302_FOUND,
         )
 
@@ -151,7 +153,7 @@ def include_auth_routers(app):
         logger.info("User logout initiated")
 
         response = RedirectResponse(
-            url="/login",
+            url=frontend_url("/login"),
             status_code=status.HTTP_302_FOUND,
         )
 

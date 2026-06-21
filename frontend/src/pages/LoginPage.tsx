@@ -38,11 +38,9 @@ export function LoginPage() {
         ) : null}
 
         <p className="mt-8 text-center text-xs text-slate-600">
-          After Google sign-in, you will be redirected back to the app.
-          {" "}
-          Backend OAuth callback must point to this SPA — see{" "}
-          <code className="text-slate-500">VITE_APP_URL</code> in{" "}
-          <code className="text-slate-500">.env.example</code>.
+          Google sign-in runs on the backend. After authentication you will be
+          redirected to <code className="text-slate-500">/chat</code> on this
+          app.
         </p>
       </div>
     </div>

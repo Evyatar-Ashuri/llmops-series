@@ -1,6 +1,4 @@
 from app.domain.repositories.task_queue import TaskQueue
-from app.worker.tasks.chat_tasks import persist_chat_messages
-from app.worker.tasks.ingestion_tasks import ingest_document_task
 
 
 class CeleryTaskQueue(TaskQueue):
@@ -11,6 +9,8 @@ class CeleryTaskQueue(TaskQueue):
         user_id: str,
         messages: list[dict[str, str]],
     ) -> None:
+        from app.worker.tasks.chat_tasks import persist_chat_messages
+
         persist_chat_messages.delay(
             session_id=session_id,
             user_id=user_id,
@@ -24,6 +24,8 @@ class CeleryTaskQueue(TaskQueue):
         user_id: str,
         file_keys: list[str],
     ) -> None:
+        from app.worker.tasks.ingestion_tasks import ingest_document_task
+
         ingest_document_task.delay(
             session_id=session_id,
             user_id=user_id,

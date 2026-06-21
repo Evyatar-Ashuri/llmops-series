@@ -10,8 +10,10 @@ export interface ChatMessage {
 
 interface ChatState {
   activeSessionId: string | null;
+  sessionIds: string[];
   messagesBySession: Record<string, ChatMessage[]>;
   setActiveSessionId: (id: string | null) => void;
+  registerSession: (id: string) => void;
   appendMessage: (
     sessionId: string,
     message: Omit<ChatMessage, "id" | "createdAt">,
@@ -33,9 +35,26 @@ function createMessage(
 
 export const useChatStore = create<ChatState>((set) => ({
   activeSessionId: null,
+  sessionIds: [],
   messagesBySession: {},
 
-  setActiveSessionId: (id) => set({ activeSessionId: id }),
+  setActiveSessionId: (id) =>
+    set((state) => {
+      if (state.activeSessionId === id) {
+        return state;
+      }
+
+      return { activeSessionId: id };
+    }),
+
+  registerSession: (id) =>
+    set((state) => {
+      if (state.sessionIds.includes(id)) {
+        return state;
+      }
+
+      return { sessionIds: [id, ...state.sessionIds] };
+    }),
 
   appendMessage: (sessionId, message) =>
     set((state) => {
@@ -102,6 +121,7 @@ export const useChatStore = create<ChatState>((set) => ({
       return {
         activeSessionId:
           state.activeSessionId === sessionId ? null : state.activeSessionId,
+        sessionIds: state.sessionIds.filter((id) => id !== sessionId),
         messagesBySession,
       };
     }),

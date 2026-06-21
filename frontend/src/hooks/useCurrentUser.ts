@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getCurrentUser } from "../api/auth.api";
 import { ApiError } from "../api/client";
@@ -8,8 +8,7 @@ import { useAuthStore } from "../stores/authStore";
 const AUTH_STALE_TIME_MS = 5 * 60 * 1000;
 
 export function useCurrentUser() {
-  const setUser = useAuthStore((state) => state.setUser);
-  const clearAuth = useAuthStore((state) => state.clearAuth);
+  const syncedUserIdRef = useRef<string | null>(null);
 
   const query = useQuery({
     queryKey: queryKeys.auth.me,
@@ -25,10 +24,17 @@ export function useCurrentUser() {
   });
 
   useEffect(() => {
-    if (query.data) {
-      setUser(query.data);
+    if (!query.data) {
+      return;
     }
-  }, [query.data, setUser]);
+
+    if (syncedUserIdRef.current === query.data.id) {
+      return;
+    }
+
+    syncedUserIdRef.current = query.data.id;
+    useAuthStore.getState().setUser(query.data);
+  }, [query.data]);
 
   useEffect(() => {
     if (!query.isError) {
@@ -37,9 +43,10 @@ export function useCurrentUser() {
 
     const error = query.error;
     if (error instanceof ApiError && error.status === 401) {
-      clearAuth();
+      syncedUserIdRef.current = null;
+      useAuthStore.getState().clearAuth();
     }
-  }, [query.isError, query.error, clearAuth]);
+  }, [query.isError, query.error]);
 
   return query;
 }

@@ -11,6 +11,20 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: false,
   user: null,
-  setUser: (user) => set({ isAuthenticated: true, user }),
-  clearAuth: () => set({ isAuthenticated: false, user: null }),
+  setUser: (user) =>
+    set((state) => {
+      if (state.isAuthenticated && state.user?.id === user.id) {
+        return state;
+      }
+
+      return { isAuthenticated: true, user };
+    }),
+  clearAuth: () =>
+    set((state) => {
+      if (!state.isAuthenticated && state.user === null) {
+        return state;
+      }
+
+      return { isAuthenticated: false, user: null };
+    }),
 }));

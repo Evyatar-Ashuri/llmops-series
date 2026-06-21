@@ -10,7 +10,7 @@ export interface UploadFile {
 
 interface UploadState {
   filesBySession: Record<string, UploadFile[]>;
-  addFiles: (sessionId: string, files: File[]) => void;
+  addFiles: (sessionId: string, files: File[]) => UploadFile[];
   updateStatus: (
     sessionId: string,
     fileId: string,
@@ -23,23 +23,26 @@ interface UploadState {
 export const useUploadStore = create<UploadState>((set) => ({
   filesBySession: {},
 
-  addFiles: (sessionId, files) =>
+  addFiles: (sessionId, files) => {
+    const nextFiles = files.map((file) => ({
+      id: crypto.randomUUID(),
+      name: file.name,
+      size: file.size,
+      status: "queued" as const,
+    }));
+
     set((state) => {
       const existing = state.filesBySession[sessionId] ?? [];
-      const nextFiles = files.map((file) => ({
-        id: crypto.randomUUID(),
-        name: file.name,
-        size: file.size,
-        status: "queued" as const,
-      }));
-
       return {
         filesBySession: {
           ...state.filesBySession,
           [sessionId]: [...existing, ...nextFiles],
         },
       };
-    }),
+    });
+
+    return nextFiles;
+  },
 
   updateStatus: (sessionId, fileId, status, error) =>
     set((state) => {

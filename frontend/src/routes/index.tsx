@@ -3,6 +3,7 @@ import { ProtectedLayout } from "../components/layout/ProtectedLayout";
 import { PublicLayout } from "../components/layout/PublicLayout";
 import { LoginPage } from "../pages/LoginPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
+import { ChatPage } from "../pages/ChatPage";
 import { RoutePlaceholder } from "./RoutePlaceholder";
 
 export const router = createBrowserRouter([
@@ -24,11 +25,11 @@ export const router = createBrowserRouter([
       },
       {
         path: "/chat",
-        element: <RoutePlaceholder label="Chat workspace" />,
+        element: <ChatPage />,
       },
       {
         path: "/chat/:sessionId",
-        element: <RoutePlaceholder label="Chat session" />,
+        element: <ChatPage />,
       },
       {
         path: "/settings",
