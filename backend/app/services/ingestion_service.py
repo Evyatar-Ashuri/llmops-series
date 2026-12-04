@@ -1,16 +1,16 @@
+import tempfile
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import UploadFile
-
-from app.api.adapters.file_adapter import FastAPIFileAdapter
-from app.api.schemas.chat import UploadResponse
 from app.core.exceptions import DocumentPortalException
 from app.domain.repositories.chat_session_repository import ChatSessionRepository
 from app.domain.repositories.file_storage import FileStorage
 from app.domain.repositories.session_repository import SessionRepository
-from app.models.user import User
 from app.rag.document_ingestion.ingestor import ChatIngestor
+
+INGESTION_STATUS_PROCESSING = "processing"
+INGESTION_STATUS_READY = "ready"
+INGESTION_STATUS_FAILED = "failed"
 
 
 class IngestionService:
@@ -30,6 +30,8 @@ class IngestionService:
         user_id: UUID,
         file_keys: list[str],
     ) -> None:
+        str_session_id = str(session_id)
+
         try:
             if not file_keys:
                 raise ValueError("No file keys provided")
@@ -41,36 +43,48 @@ class IngestionService:
             if not session:
                 raise ValueError("Session not found for this user")
 
-            ingestor = ChatIngestor(
-                use_session_dirs=True,
-                session_id=str(session_id),
+            self.session_repository.set_ingestion_status(
+                str_session_id,
+                INGESTION_STATUS_PROCESSING,
             )
 
-            downloaded_paths: list[Path] = []
+            ingestor = ChatIngestor(session_id=str_session_id)
 
-            for file_key in file_keys:
-                original_name = Path(file_key).name
-                ext = Path(original_name).suffix.lower()
-                safe_stem = Path(original_name).stem.replace(" ", "_")
-                local_name = f"{safe_stem}_{uuid4().hex[:8]}{ext}"
-                destination_path = ingestor.temp_dir / local_name
+            with tempfile.TemporaryDirectory(prefix="ingest_") as temp_dir:
+                workspace = Path(temp_dir)
+                downloaded_paths: list[Path] = []
 
-                await self.file_storage.download_file(
-                    object_name=file_key,
-                    destination_path=destination_path,
+                for file_key in file_keys:
+                    original_name = Path(file_key).name
+                    ext = Path(original_name).suffix.lower()
+                    safe_stem = Path(original_name).stem.replace(" ", "_")
+                    local_name = f"{safe_stem}_{uuid4().hex[:8]}{ext}"
+                    destination_path = workspace / local_name
+
+                    await self.file_storage.download_file(
+                        object_name=file_key,
+                        destination_path=destination_path,
+                    )
+                    downloaded_paths.append(destination_path)
+
+                ingestor.build_retriever_from_paths(
+                    paths=downloaded_paths,
+                    search_type="mmr",
+                    fetch_k=20,
+                    lambda_mult=0.5,
                 )
-                downloaded_paths.append(destination_path)
 
-            ingestor.build_retriever_from_paths(
-                paths=downloaded_paths,
-                search_type="mmr",
-                fetch_k=20,
-                lambda_mult=0.5,
+            self.session_repository.create(str_session_id)
+            self.session_repository.set_ingestion_status(
+                str_session_id,
+                INGESTION_STATUS_READY,
             )
-
-            self.session_repository.create(str(session_id))
 
         except Exception as exc:
+            self.session_repository.set_ingestion_status(
+                str_session_id,
+                INGESTION_STATUS_FAILED,
+            )
             raise DocumentPortalException(
                 f"Stored file ingestion failed: {exc}"
             ) from exc

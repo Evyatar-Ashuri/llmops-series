@@ -1,9 +1,15 @@
+import { useEffect } from "react";
 import { useUploadStore } from "../../stores/uploadStore";
 import { EMPTY_UPLOAD_FILES } from "../../lib/storeUtils";
 import {
   getUploadError,
   useUploadFiles,
 } from "../../hooks/useUploadFiles";
+import {
+  useIngestionStatus,
+  useSessionDocuments,
+} from "../../hooks/useIngestionStatus";
+import { useChatStore } from "../../stores/chatStore";
 import { ErrorMessage } from "../ui/ErrorMessage";
 import { FileDropzone } from "./FileDropzone";
 import { UploadProgressList } from "./UploadProgressList";
@@ -18,7 +24,29 @@ export function UploadPanel({ sessionId }: UploadPanelProps) {
       ? (state.filesBySession[sessionId] ?? EMPTY_UPLOAD_FILES)
       : EMPTY_UPLOAD_FILES,
   );
+  const readyForChat = useChatStore((state) =>
+    sessionId ? (state.sessionsById[sessionId]?.readyForChat ?? false) : false,
+  );
+  const setSessionFileStatus = useUploadStore(
+    (state) => state.setSessionFileStatus,
+  );
   const { mutate, isPending, isError, error } = useUploadFiles();
+
+  useSessionDocuments(sessionId);
+
+  const shouldPollIngestion = files.some((file) =>
+    ["uploaded", "processing"].includes(file.status),
+  );
+
+  useIngestionStatus(sessionId, shouldPollIngestion);
+
+  useEffect(() => {
+    if (!sessionId || !readyForChat) {
+      return;
+    }
+
+    setSessionFileStatus(sessionId, "ready");
+  }, [sessionId, readyForChat, setSessionFileStatus]);
 
   const handleFilesSelected = (selectedFiles: File[]) => {
     if (!sessionId) {
@@ -52,13 +80,6 @@ export function UploadPanel({ sessionId }: UploadPanelProps) {
           ) : null}
 
           <UploadProgressList files={files} />
-
-          {files.some((f) => f.status === "processing") ? (
-            <p className="mt-3 text-xs text-amber-400/90">
-              Files are being processed in the background. You can chat once
-              ingestion completes.
-            </p>
-          ) : null}
         </>
       )}
     </aside>

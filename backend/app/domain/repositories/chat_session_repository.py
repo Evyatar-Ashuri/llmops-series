@@ -23,3 +23,15 @@ class ChatSessionRepository(Protocol):
         self,
         user_id: uuid.UUID,
     ) -> list[ChatSession]: ...
+
+    async def update_title(
+        self,
+        session_id: uuid.UUID,
+        title: str,
+    ) -> ChatSession | None: ...
+
+    async def delete_user_session(
+        self,
+        session_id: uuid.UUID,
+        user_id: uuid.UUID,
+    ) -> int: ...

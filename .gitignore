@@ -23,10 +23,6 @@ Thumbs.db
 # --- Databases & Local Storage ---
 *.db
 *.sqlite3
-/data/
-/faiss_index/
-/backend/data/
-/backend/faiss_index/
 /qdrant_storage/
 /backend/static/uploads/
 

@@ -6,10 +6,11 @@ from fastapi import APIRouter, Depends, File, Form, UploadFile, HTTPException
 
 from app.api.schemas.chat import UploadResponse
 from app.auth.service import current_active_user
-from app.core.container import get_file_storage, get_task_queue
+from app.core.container.repositories import get_file_storage, get_session_repository, get_task_queue
 from app.models.user import User
 from app.domain.repositories.file_storage import FileStorage
 from app.domain.repositories.task_queue import TaskQueue
+from app.services.ingestion_service import INGESTION_STATUS_PROCESSING
 
 router = APIRouter(tags=["upload"])
 
@@ -62,6 +63,11 @@ async def upload(
 
         await storage.upload_file(file.file, file_key)
         uploaded_keys.append(file_key)
+
+    get_session_repository().set_ingestion_status(
+        str(session_id),
+        INGESTION_STATUS_PROCESSING,
+    )
 
     task_queue.enqueue_ingestion_task(
         session_id=str(session_id),

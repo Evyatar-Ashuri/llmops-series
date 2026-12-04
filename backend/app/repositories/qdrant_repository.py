@@ -135,4 +135,43 @@ class QdrantRepository:
             ) from exc
 
 
+    def delete_by_session_id(self, session_id: str) -> int:
+        try:
+            client = self._client()
+            collection_name = self._collection_name()
+            session_filter = models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="metadata.session_id",
+                        match=models.MatchValue(value=session_id),
+                    )
+                ]
+            )
+
+            count_result = client.count(
+                collection_name=collection_name,
+                count_filter=session_filter,
+                exact=True,
+            )
+            vector_count = int(count_result.count)
+
+            if vector_count > 0:
+                client.delete(
+                    collection_name=collection_name,
+                    points_selector=models.FilterSelector(filter=session_filter),
+                )
+
+            log.info(
+                "Deleted %s vectors from session %s",
+                vector_count,
+                session_id,
+            )
+            return vector_count
+
+        except Exception as exc:
+            raise DocumentPortalException(
+                "Failed to delete Qdrant vectors for session", exc
+            ) from exc
+
+
 qdrant_repository = QdrantRepository()

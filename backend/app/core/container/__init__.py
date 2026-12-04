@@ -9,6 +9,7 @@ from app.core.container.repositories import (
 from app.core.container.services import (
     get_chat_service,
     get_ingestion_service,
+    get_session_deletion_service,
     get_session_service,
 )
 from app.core.container.worker import build_ingestion_service_for_worker
@@ -24,5 +25,6 @@ __all__ = [
     "get_chat_service",
     "get_ingestion_service",
     "get_session_service",
+    "get_session_deletion_service",
     "build_ingestion_service_for_worker",
 ]

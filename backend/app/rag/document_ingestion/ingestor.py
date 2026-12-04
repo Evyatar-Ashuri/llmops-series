@@ -6,40 +6,24 @@ from app.core.logging import GLOBAL_LOGGER as log
 from app.core.model_loader import ModelLoader
 from app.rag.document_ingestion.document_loader import load_documents
 from app.rag.document_ingestion.file_storage import save_uploaded_files
-from app.rag.document_ingestion.session_manager import SessionPathManager
 from app.rag.document_ingestion.splitter import split_documents
 from app.repositories.qdrant_repository import qdrant_repository
 
 
 class ChatIngestor:
-    def __init__(
-        self,
-        temp_base: str = "data",
-        faiss_base: str = "faiss_index",
-        use_session_dirs: bool = True,
-        session_id: str | None = None,
-    ):
+    def __init__(self, session_id: str) -> None:
+        if not session_id:
+            raise ValueError("session_id is required")
+
+        self.session_id = session_id
         self.model_loader = ModelLoader()
-        self.path_manager = SessionPathManager(
-            temp_base=temp_base,
-            faiss_base=faiss_base,
-            use_session_dirs=use_session_dirs,
-            session_id=session_id,
-        )
 
-        self.session_id = self.path_manager.session_id
-        self.temp_dir = self.path_manager.temp_dir
-        self.faiss_dir = self.path_manager.faiss_dir
-
-        log.info(
-            "ChatIngestor initialized | session_id=%s | temp_dir=%s",
-            self.session_id,
-            self.temp_dir,
-        )
+        log.info("ChatIngestor initialized | session_id=%s", self.session_id)
 
     def build_retriever(
         self,
         uploaded_files: Iterable,
+        target_dir: Path,
         *,
         chunk_size: int = 1000,
         chunk_overlap: int = 200,
@@ -49,7 +33,7 @@ class ChatIngestor:
         lambda_mult: float = 0.5,
     ):
         try:
-            paths = save_uploaded_files(uploaded_files, self.temp_dir)
+            paths = save_uploaded_files(uploaded_files, target_dir)
             return self.build_retriever_from_paths(
                 paths=paths,
                 chunk_size=chunk_size,
@@ -86,15 +70,15 @@ class ChatIngestor:
                 chunk_overlap=chunk_overlap,
             )
 
-            added = qdrant_repository.add_documents(
+            qdrant_repository.add_documents(
                 documents=chunks,
                 session_id=self.session_id,
             )
 
             log.info(
-                "Qdrant collection updated | added=%s | session_id=%s",
-                added,
+                "Qdrant collection updated | session_id=%s | chunks=%s",
                 self.session_id,
+                len(chunks),
             )
 
             return qdrant_repository.get_retriever(session_id=self.session_id)

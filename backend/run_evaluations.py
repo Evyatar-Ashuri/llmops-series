@@ -14,6 +14,9 @@ Usage:
 import os
 import sys
 import argparse
+import shutil
+import tempfile
+import uuid
 from pathlib import Path
 from typing import Optional
 from dotenv import load_dotenv
@@ -83,33 +86,25 @@ def answer_ai_report_question(
         if not Path(data_path).exists():
             return {"answer": f"Data file not found: {data_path}"}
 
-        # Create file adapter
-        file_adapter = LocalFileAdapter(data_path)
+        # Build index using ChatIngestor (Qdrant)
+        session_id = uuid.uuid4().hex
+        ingestor = ChatIngestor(session_id=session_id)
 
-        # Build index using ChatIngestor
-        ingestor = ChatIngestor(
-            temp_base="data", faiss_base="faiss_index", use_session_dirs=True
-        )
+        with tempfile.TemporaryDirectory(prefix="eval_ingest_") as temp_dir:
+            source_path = Path(data_path)
+            workspace = Path(temp_dir)
+            target_path = workspace / source_path.name
+            shutil.copy(source_path, target_path)
 
-        # Build retriever
-        ingestor.built_retriver(
-            uploaded_files=[file_adapter],
-            chunk_size=chunk_size,
-            chunk_overlap=chunk_overlap,
-            k=k,
-        )
+            ingestor.build_retriever_from_paths(
+                paths=[target_path],
+                chunk_size=chunk_size,
+                chunk_overlap=chunk_overlap,
+                k=k,
+            )
 
-        # Get session ID and index path
-        session_id = ingestor.session_id
-        index_path = f"faiss_index/{session_id}"
-
-        # Create RAG instance and load retriever
         rag = ConversationalRAG(session_id=session_id)
-        rag.load_retriever_from_faiss(
-            index_path=index_path,
-            k=k,
-            index_name=os.getenv("FAISS_INDEX_NAME", "index"),
-        )
+        rag.load_retriever()
 
         # Get answer
         answer = rag.invoke(question, chat_history=[])
@@ -293,7 +288,7 @@ def run_evaluation(
 
     # Prepare metadata
     metadata = {
-        "variant": "RAG with FAISS and AI Engineering Report",
+        "variant": "RAG with Qdrant and AI Engineering Report",
         "evaluator_type": evaluator_type,
         "chunk_size": chunk_size,
         "chunk_overlap": chunk_overlap,

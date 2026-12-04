@@ -84,6 +84,33 @@ class RedisSessionRepository(SessionRepository):
     def _build_messages_key(self, session_id: str) -> str:
         return f"{self.key_prefix}:{session_id}:messages"
 
+    def _build_ingestion_key(self, session_id: str) -> str:
+        return f"{self.key_prefix}:{session_id}:ingestion"
+
+    def set_ingestion_status(self, session_id: str, status: str) -> None:
+        ingestion_key = self._build_ingestion_key(session_id)
+        self.redis_client.set(ingestion_key, status)
+        self._refresh_ttl(ingestion_key)
+        self._refresh_ttl(self._build_session_key(session_id))
+
+    def get_ingestion_status(self, session_id: str) -> str | None:
+        ingestion_key = self._build_ingestion_key(session_id)
+        value = self.redis_client.get(ingestion_key)
+        if value is None:
+            return None
+        if isinstance(value, bytes):
+            return value.decode()
+        return str(value)
+
+    def delete_session_data(self, session_id: str) -> int:
+        pattern = f"{self.key_prefix}:{session_id}:*"
+        keys = list(self.redis_client.scan_iter(match=pattern))
+        if not keys:
+            return 0
+
+        self.redis_client.delete(*keys)
+        return len(keys)
+
     def _refresh_ttl(self, key: str) -> None:
         if self.ttl_seconds is not None:
             self.redis_client.expire(key, self.ttl_seconds)

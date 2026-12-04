@@ -16,7 +16,9 @@ from app.repositories.sqlalchemy_chat_session_repository import (
 )
 from app.services.chat_service import ChatService
 from app.services.ingestion_service import IngestionService
+from app.services.session_deletion_service import SessionDeletionService
 from app.services.session_service import SessionService
+from app.repositories.qdrant_repository import qdrant_repository
 
 
 def get_chat_service(
@@ -52,5 +54,28 @@ def get_session_service(
     chat_session_repository: SQLAlchemyChatSessionRepository = Depends(
         get_chat_session_repository
     ),
+    chat_message_repository: SQLAlchemyChatMessageRepository = Depends(
+        get_chat_message_repository
+    ),
+    file_storage: FileStorage = Depends(get_file_storage),
 ) -> SessionService:
-    return SessionService(session_repository=chat_session_repository)
+    return SessionService(
+        chat_session_repository=chat_session_repository,
+        chat_message_repository=chat_message_repository,
+        session_repository=get_session_repository(),
+        file_storage=file_storage,
+    )
+
+
+def get_session_deletion_service(
+    chat_session_repository: SQLAlchemyChatSessionRepository = Depends(
+        get_chat_session_repository
+    ),
+    file_storage: FileStorage = Depends(get_file_storage),
+) -> SessionDeletionService:
+    return SessionDeletionService(
+        chat_session_repository=chat_session_repository,
+        session_repository=get_session_repository(),
+        file_storage=file_storage,
+        qdrant_repository=qdrant_repository,
+    )

@@ -30,7 +30,7 @@ export function useUploadFiles() {
 
     onSuccess: (_data, { sessionId }, context) => {
       for (const entry of context?.entries ?? []) {
-        updateStatus(sessionId, entry.id, "processing");
+        updateStatus(sessionId, entry.id, "uploaded");
       }
     },
 

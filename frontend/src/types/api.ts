@@ -21,6 +21,48 @@ export interface SessionCreateResponse {
   updated_at: string;
 }
 
+export interface SessionSummary {
+  id: string;
+  title: string | null;
+  created_at: string;
+  updated_at: string;
+  ingestion_status: "idle" | "processing" | "ready" | "failed" | string;
+  ready_for_chat: boolean;
+  document_count: number;
+}
+
+export interface SessionListResponse {
+  sessions: SessionSummary[];
+}
+
+export interface ChatMessageRead {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
+}
+
+export interface SessionMessagesResponse {
+  session_id: string;
+  messages: ChatMessageRead[];
+}
+
+export interface SessionDocumentRead {
+  file_key: string;
+  name: string;
+}
+
+export interface SessionDocumentsResponse {
+  session_id: string;
+  documents: SessionDocumentRead[];
+}
+
+export interface SessionIngestionStatusResponse {
+  session_id: string;
+  status: "idle" | "processing" | "ready" | "failed" | string;
+  ready_for_chat: boolean;
+}
+
 export interface UploadResponse {
   session_id: string;
   message: string;

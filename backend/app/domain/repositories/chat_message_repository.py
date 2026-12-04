@@ -13,4 +13,8 @@ class ChatMessageRepository(Protocol):
         messages: list[dict[str, str]],
     ) -> list[ChatMessage]: ...
 
-    async def list_by_session(self, session_id: UUID) -> list[ChatMessage]: ...
+    async def list_by_session(
+        self,
+        session_id: UUID,
+        limit: int = 20,
+    ) -> list[ChatMessage]: ...

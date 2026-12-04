@@ -1,6 +1,6 @@
 import { useChatStore } from "../../stores/chatStore";
 import { EMPTY_CHAT_MESSAGES } from "../../lib/storeUtils";
-import { truncateSessionId } from "../../lib/fileUtils";
+import { formatSessionSidebarLabel } from "../../lib/sessionUtils";
 import { MessageList } from "./MessageList";
 import { ChatInput } from "./ChatInput";
 import { EmptyState } from "../ui/EmptyState";
@@ -16,6 +16,9 @@ export function ChatPanel({ sessionId }: ChatPanelProps) {
       ? (state.messagesBySession[sessionId] ?? EMPTY_CHAT_MESSAGES)
       : EMPTY_CHAT_MESSAGES,
   );
+  const sessionMeta = useChatStore((state) =>
+    sessionId ? state.sessionsById[sessionId] : undefined,
+  );
 
   return (
     <section className="flex h-full min-h-0 flex-col rounded-xl border border-slate-800 bg-slate-900/40 p-4">
@@ -23,9 +26,12 @@ export function ChatPanel({ sessionId }: ChatPanelProps) {
         <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
           Chat
         </h2>
-        {sessionId ? (
-          <p className="mt-1 truncate text-sm text-slate-400" title={sessionId}>
-            Session {truncateSessionId(sessionId)}
+        {sessionId && sessionMeta ? (
+          <p className="mt-1 truncate text-sm text-slate-300">
+            {formatSessionSidebarLabel(
+              sessionMeta.title,
+              sessionMeta.documentCount,
+            )}
           </p>
         ) : null}
       </header>
