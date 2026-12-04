@@ -1,5 +1,7 @@
 # Configuration and Operations
 
+Phase 1 separates loopback-only `docker-compose.yml` (development) from standalone `docker-compose.production.yml`. For effective production credential scopes, initialization, rotation, volumes and profiles see the [Phase 1 runbook](../remediation/phase-01-infrastructure-hardening.md). The settings below describe development unless stated otherwise.
+
 ## Environment Variables
 
 The checked-in `.env.example` is authoritative for documented inputs. Secret values are not included in this knowledge pack.
@@ -24,7 +26,7 @@ The checked-in `.env.example` is authoritative for documented inputs. Secret val
 | `VITE_OAUTH_LOGIN_URL` | SPA | OAuth start URL; defaults `/auth/google/authorize` |
 | `LANGSMITH_API_KEY`, `GOOGLE_API_KEY` | evaluation script only | required by `run_evaluations.py` |
 
-`QDRANT_HOST`, `QDRANT_PORT`, `REDIS_HOST`, `REDIS_PORT`, and `OLLAMA_BASE_URL` are populated by Compose, but current repository constructors use hard-coded Docker hostnames for Redis/MinIO and the YAML config for Qdrant/Ollama. Treat these Compose variables as partial/inactive configuration until code is changed.
+`QDRANT_HOST`, `QDRANT_PORT`, `REDIS_HOST`, `REDIS_PORT`, `MINIO_ENDPOINT` and `OLLAMA_BASE_URL` now configure their respective clients. Both Ollama clients use the same override, with the original YAML endpoints as development defaults. Production passes credentials for Redis/Qdrant and a bucket-scoped MinIO identity. Dev-only historical storage/broker defaults are provided by the development manifest.
 
 ## Model Configuration
 
@@ -67,4 +69,4 @@ Only provider value `ollama` is supported by `ModelLoader`; a different YAML pro
 | SPA quality commands | `cd frontend && npm run lint` / `npm run build` |
 | RAG evaluation | `cd backend && python run_evaluations.py --dataset AgenticAIReportGoldens --evaluator correctness` |
 
-No Compose command applies Alembic migrations automatically, and no health checks, production frontend image, or CI configuration exists in the checked-in repository.
+Development migrations still run explicitly. The production manifest has authenticated store checks and a separate migration/grant job; the optional HTTPS proxy serves an operator-supplied SPA build. There is no certificate provisioning or deployment to a real domain in this phase.

@@ -36,7 +36,7 @@ flowchart LR
   Flower --> Broker
 ```
 
-`docker-compose.yml` starts every node above except Browser/SPA and Ollama. The app and worker use `host.docker.internal:11434` through `config.yaml`; Docker Compose also sets `OLLAMA_BASE_URL`, but application model configuration reads the YAML base URLs rather than that environment variable.
+In development `docker-compose.yml` starts the backend services plus DbGate, but not the SPA or host Ollama. The app and worker honor `OLLAMA_BASE_URL` for both model clients, falling back locally to the YAML endpoints. Production uses a private `ollama` service.
 
 ## Component Responsibilities
 
@@ -80,7 +80,7 @@ The SPA sends `credentials: "include"` for every API fetch, and its protected la
 
 ## Deployment Status
 
-The current Compose configuration is development-oriented: bind mounts backend source, runs Uvicorn with `--reload`, uses `latest` images for Qdrant and MinIO, and has permissive CORS (`allow_origins=["*"]`). `docs/spa-migration.md` describes an intended production reverse-proxy topology, but no nginx config, frontend Dockerfile, CI deployment definition, or production manifest exists in the repository.
+The default Compose file remains development-oriented (source mounts/reload) but publishes only to loopback. `docker-compose.production.yml` is independent, has a private data network and optional HTTPS ingress serving a built SPA. The application CORS policy is unchanged. See [production boundaries and outstanding verification](../remediation/phase-01-infrastructure-hardening.md).
 
 ## Data Isolation
 

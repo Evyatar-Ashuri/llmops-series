@@ -27,6 +27,8 @@ From the repository root:
 docker compose up --build
 ```
 
+This is the **development** stack: published ports bind to `127.0.0.1`, including DbGate on port 3000. Start the Vite frontend separately. For production use the standalone `docker-compose.production.yml`, not an override of the dev file. See [private infrastructure, credential setup and existing-volume transitions](docs/remediation/phase-01-infrastructure-hardening.md).
+
 Services:
 
 | Service | URL |

@@ -1,7 +1,7 @@
 import os
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 from fastapi_users.exceptions import UserAlreadyExists
 from fastapi_users.jwt import decode_jwt, generate_jwt
@@ -22,27 +22,36 @@ OAUTH_STATE_SECRET = os.getenv("OAUTH_STATE_SECRET")
 if not OAUTH_STATE_SECRET:
     raise ValueError("OAUTH_STATE_SECRET is not set")
 
+ENABLE_LOCAL_AUTH = (
+    os.getenv("ENABLE_LOCAL_AUTH", "false").lower() == "true"
+)
 
-def include_auth_routers(app):
-    app.include_router(
-        fastapi_users.get_auth_router(auth_backend),
-        prefix=f"{router_prefix}/jwt",
+
+def include_auth_routers(app: FastAPI) -> None:
+
+    if ENABLE_LOCAL_AUTH:
+        app.include_router(
+            fastapi_users.get_auth_router(auth_backend),
+            prefix=f"{router_prefix}/jwt",
+            tags=router_tags,
+        )
+
+        app.include_router(
+            fastapi_users.get_register_router(UserRead, UserCreate),
+            prefix=router_prefix,
+            tags=router_tags,
+        )
+
+        app.include_router(
+            fastapi_users.get_users_router(UserRead, UserUpdate),
+            prefix="/users",
+            tags=["users"],
+        )
+
+    auth_router = APIRouter(
+        prefix=f"{router_prefix}/google",
         tags=router_tags,
     )
-
-    app.include_router(
-        fastapi_users.get_register_router(UserRead, UserCreate),
-        prefix=router_prefix,
-        tags=router_tags,
-    )
-
-    app.include_router(
-        fastapi_users.get_users_router(UserRead, UserUpdate),
-        prefix="/users",
-        tags=["users"],
-    )
-
-    auth_router = APIRouter(prefix=f"{router_prefix}/google", tags=router_tags)
 
     @auth_router.get("/authorize")
     async def google_authorize():
@@ -112,7 +121,7 @@ def include_auth_routers(app):
                 token.get("expires_at"),
                 token.get("refresh_token"),
                 request,
-                associate_by_email=True,
+                associate_by_email=False,
                 is_verified_by_default=True,
             )
             logger.info(
