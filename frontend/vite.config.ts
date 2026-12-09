@@ -3,8 +3,6 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, loadEnv, type ProxyOptions } from "vite";
 import type { IncomingMessage } from "node:http";
 
-const BACKEND_TARGET = "http://localhost:8000";
-
 const API_PROXY_PATHS = ["/auth", "/users", "/sessions", "/upload", "/health"];
 
 function isSpaDocumentRequest(req: IncomingMessage): boolean {
@@ -12,20 +10,23 @@ function isSpaDocumentRequest(req: IncomingMessage): boolean {
 }
 
 export default defineConfig(({ mode }) => {
-  loadEnv(mode, process.cwd(), "VITE_");
+  const env = loadEnv(mode, process.cwd(), "VITE_");
+
+  const backendTarget =
+    env.VITE_PROXY_TARGET || "http://localhost:8000";
 
   const proxy: Record<string, ProxyOptions> = Object.fromEntries(
     API_PROXY_PATHS.map((path) => [
       path,
       {
-        target: BACKEND_TARGET,
+        target: backendTarget,
         changeOrigin: true,
       },
     ]),
   );
 
   proxy["/chat"] = {
-    target: BACKEND_TARGET,
+    target: backendTarget,
     changeOrigin: true,
     bypass(req) {
       if (req.method === "POST") {
@@ -48,6 +49,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: {
       port: 5173,
+      strictPort: true,
       proxy,
     },
   };
