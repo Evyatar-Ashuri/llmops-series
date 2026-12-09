@@ -16,6 +16,9 @@ from app.repositories.sqlalchemy_chat_session_repository import (
     SQLAlchemyChatSessionRepository,
 )
 
+from app.repositories.sqlalchemy_document_repository import (
+    SQLAlchemyDocumentRepository,
+)
 
 @lru_cache
 def get_file_storage() -> MinioFileStorage:
@@ -45,3 +48,8 @@ def get_chat_message_repository(
     db: AsyncSession = Depends(get_async_session),
 ) -> SQLAlchemyChatMessageRepository:
     return SQLAlchemyChatMessageRepository(db)
+
+def get_document_repository(
+    db: AsyncSession = Depends(get_async_session),
+) -> SQLAlchemyDocumentRepository:
+    return SQLAlchemyDocumentRepository(db)

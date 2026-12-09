@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Iterable
+from uuid import UUID
 
 from app.core.exceptions import DocumentPortalException
 from app.core.logging import GLOBAL_LOGGER as log
@@ -22,6 +23,7 @@ class ChatIngestor:
         self,
         paths: Iterable[Path],
         *,
+        document_id: UUID,
         chunk_size: int = 1000,
         chunk_overlap: int = 200,
         k: int = 5,
@@ -44,6 +46,7 @@ class ChatIngestor:
             qdrant_repository.add_documents(
                 documents=chunks,
                 session_id=self.session_id,
+                document_id=document_id,
             )
 
             log.info(

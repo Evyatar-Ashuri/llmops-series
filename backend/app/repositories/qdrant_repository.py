@@ -1,3 +1,5 @@
+from uuid import UUID, uuid5
+
 from app.core.exceptions import DocumentPortalException
 from app.core.logging import get_logger
 from app.core.model_loader import model_loader
@@ -6,6 +8,7 @@ from app.utils.config_loader import load_config
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import Distance, VectorParams
 
+from langchain_core.documents import Document
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client.http import models
 
@@ -63,26 +66,47 @@ class QdrantRepository:
                 "Failed to ensure Qdrant collection", exc
             ) from exc
 
-    def add_documents(self, documents: list, session_id: str) -> None:
+    def add_documents(
+        self,
+        documents: list[Document],
+        session_id: str,
+        document_id: UUID,
+    ) -> None:
         try:
             self.ensure_collection()
-            client = self._client()
-            collection_name = self._collection_name()
 
-            for doc in documents:
+            collection_name = self._collection_name()
+            retriever_cfg = self.config.get("retriever", {})
+            host = retriever_cfg.get("host", "localhost")
+            port = retriever_cfg.get("port", 6333)
+
+            chunk_ids: list[str] = []
+
+            for index, doc in enumerate(documents):
                 doc.metadata = doc.metadata or {}
                 doc.metadata["session_id"] = session_id
+                doc.metadata["document_id"] = str(document_id)
+                doc.metadata["chunk_index"] = index
 
-            QdrantVectorStore.from_documents(
-                documents=documents,
+                chunk_id = uuid5(document_id, f"chunk:{index}")
+                chunk_ids.append(str(chunk_id))
+
+            vectorstore = QdrantVectorStore.from_existing_collection(
                 embedding=self.embeddings,
-                url=f"http://{self.config['retriever'].get('host', 'localhost')}:{self.config['retriever'].get('port', 6333)}",
+                url=f"http://{host}:{port}",
                 collection_name=collection_name,
             )
 
+            vectorstore.add_documents(
+                documents=documents,
+                ids=chunk_ids,
+            )
+
             log.info(
-                "Stored documents in Qdrant | session_id=%s count=%s",
+                "Stored documents in Qdrant | "
+                "session_id=%s document_id=%s count=%s",
                 session_id,
+                document_id,
                 len(documents),
             )
 

@@ -29,12 +29,13 @@ class IngestionService:
         session_id: UUID,
         user_id: UUID,
         file_keys: list[str],
+        document_id: UUID,
     ) -> None:
         str_session_id = str(session_id)
 
         try:
-            if not file_keys:
-                raise ValueError("No file keys provided")
+            if len(file_keys) != 1:
+                raise ValueError("Expected exactly one file per document")
 
             session = await self.chat_session_repository.get_user_session(
                 session_id=session_id,
@@ -69,6 +70,7 @@ class IngestionService:
 
                 ingestor.build_retriever_from_paths(
                     paths=downloaded_paths,
+                    document_id=document_id,
                     search_type="mmr",
                     fetch_k=20,
                     lambda_mult=0.5,

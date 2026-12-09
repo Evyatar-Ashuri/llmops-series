@@ -19,15 +19,16 @@ class CeleryTaskQueue(TaskQueue):
 
     def enqueue_ingestion_task(
         self,
-        *,
         session_id: str,
         user_id: str,
-        file_keys: list[str],
+        document_id: str,
+        file_key: str,
     ) -> None:
         from app.worker.tasks.ingestion_tasks import ingest_document_task
 
         ingest_document_task.delay(
             session_id=session_id,
             user_id=user_id,
-            file_keys=file_keys,
+            document_id=document_id,
+            file_key=file_key,
         )

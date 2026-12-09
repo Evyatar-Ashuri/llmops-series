@@ -17,10 +17,10 @@ class TaskQueue(Protocol):
 
     def enqueue_ingestion_task(
         self,
-        *,
         session_id: str,
         user_id: str,
-        file_keys: list[str],
+        document_id: str,
+        file_key: str,
     ) -> None:
         """
         Enqueue a background task to process (chunk, embed, store)
