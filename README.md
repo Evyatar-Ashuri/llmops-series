@@ -1,91 +1,178 @@
 # LLMOps Series
 
-Full-stack monorepo for a multi-document conversational RAG application.
+### Multi-Document Conversational RAG Platform
+
+A full-stack AI application for document-grounded conversations, built with a distributed Python backend, asynchronous document processing, and session-isolated vector retrieval.
+
+Upload documents, build a private knowledge base, and interact with your data through context-aware conversations powered by locally hosted language models.
+
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
+![Celery](https://img.shields.io/badge/Celery-37814A?logo=celery&logoColor=white)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-FF6600?logo=rabbitmq&logoColor=white)
+
+---
+
+## Overview
+
+LLMOps Series combines Retrieval-Augmented Generation (RAG) with distributed backend engineering to provide an interactive, document-based question-answering experience.
+
+The system separates document ingestion from query processing, enabling asynchronous workloads, independent document processing, persistent conversation history, and session-scoped knowledge retrieval.
+
+## Key Features
+
+- **Conversational RAG** — Context-aware question answering with conversation history and follow-up question contextualization.
+- **Multi-Document Ingestion** — Asynchronous document processing through distributed Celery workers.
+- **Content-Based Deduplication** — SHA-256 hashing and database-level uniqueness constraints.
+- **Idempotent Vector Storage** — Deterministic vector identifiers to prevent duplicate chunks during repeated ingestion.
+- **Document Lifecycle Tracking** — Persistent document statuses and independent task retries.
+- **Session Isolation** — User-owned chat sessions with isolated document retrieval.
+- **Hybrid Persistence** — PostgreSQL for durable data, Redis for caching, MinIO for object storage, and Qdrant for vector search.
+- **Authentication** — Google OAuth integration.
+- **Local AI Models** — LLM inference and embedding generation through Ollama.
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    UI["React / TypeScript"] --> API["FastAPI"]
+
+    API --> PG[("PostgreSQL")]
+    API --> REDIS[("Redis")]
+    API --> MINIO[("MinIO")]
+    API --> MQ["RabbitMQ"]
+
+    MQ --> WORKER["Celery Workers"]
+    WORKER --> MINIO
+    WORKER --> PG
+    WORKER --> REDIS
+    WORKER --> EMB["Embedding Model"]
+    WORKER --> QDRANT[("Qdrant")]
+
+    API --> RAG["Conversational RAG"]
+    RAG --> QDRANT
+    RAG --> EMB
+    RAG --> LLM["Language Model"]
+
+    EMB --> OLLAMA["Ollama"]
+    LLM --> OLLAMA
+```
+
+The application is organized around two primary workflows:
+
+- **Ingestion Pipeline** — File validation, content hashing, object storage, asynchronous processing, chunking, embedding generation, and vector indexing.
+- **Query Pipeline** — Conversation history, question contextualization, session-filtered vector retrieval, context construction, and LLM response generation.
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy |
+| Distributed Processing | Celery, RabbitMQ |
+| Relational Database | PostgreSQL, Alembic |
+| Caching & Session State | Redis |
+| Object Storage | MinIO |
+| Vector Database | Qdrant |
+| AI & RAG | LangChain, Ollama, Mistral, nomic-embed-text |
+| Authentication | Google OAuth, FastAPI Users |
+| Task Monitoring | Flower |
+| Infrastructure | Docker, Docker Compose |
+
+## Engineering Highlights
+
+The backend emphasizes modularity, reliability, and separation of concerns through:
+
+- Layered architecture inspired by Clean Architecture.
+- Dependency Inversion and Dependency Injection.
+- Protocol-based interfaces and Repository Pattern.
+- Asynchronous I/O and distributed task execution.
+- Database constraints and transaction management.
+- Content-based deduplication and idempotent processing.
+- Session-scoped data access and retrieval.
 
 ## Repository Structure
 
-```
+```text
 llmops-series/
-├── backend/          # FastAPI application, Celery workers, migrations
-├── frontend/         # React SPA (primary UI)
-├── docs/             # Documentation and architecture notes
-├── notebook/         # Exploratory Jupyter notebooks
-└── docker-compose.yml
+├── backend/                       # API, domain logic, RAG and workers
+├── frontend/                      # React application
+├── docs/                          # Technical documentation
+├── notebook/                      # Experiments and research
+├── docker-compose.yml             # Development environment
+├── docker-compose.production.yml  # Production-oriented configuration
+└── .env.example                   # Environment configuration template
 ```
 
-## Prerequisites
+## Getting Started
 
-- Docker & Docker Compose
-- Python 3.13+ (for local development)
-- `.env` file at the repository root (see your team's secrets store)
+### Prerequisites
 
-## Quick Start (Docker)
+- Docker and Docker Compose
+- Ollama
+- Google OAuth credentials
 
-From the repository root:
+### 1. Configure the environment
 
 ```bash
-docker compose up --build
+cp .env.example .env
 ```
 
-This is the **development** stack: published ports bind to `127.0.0.1`, including DbGate on port 3000. Start the Vite frontend separately. For production use the standalone `docker-compose.production.yml`, not an override of the dev file. See [private infrastructure, credential setup and existing-volume transitions](docs/remediation/phase-01-infrastructure-hardening.md).
+Configure the required credentials and environment variables in `.env`.
 
-Services:
+### 2. Prepare the AI models
 
-| Service | URL |
-|---|---|
-| **Frontend (React)** | http://localhost:5173 |
-| API | http://localhost:8000 |
-| Flower (Celery) | http://localhost:5555 |
-| RabbitMQ Management | http://localhost:15672 |
-| MinIO | http://localhost:9001 |
-
-Set `FRONTEND_URL=http://localhost:5173` in `.env` (see `.env.example`). OAuth redirects and logout target the React app. See `docs/spa-migration.md`.
-
-## Local Development (Frontend)
+Ensure Ollama is running locally and download the required models:
 
 ```bash
-cd frontend
-npm install
-npm run dev
+ollama pull mistral
+ollama pull nomic-embed-text
 ```
 
-Requires the backend on `:8000` (Docker or local uvicorn). Vite proxies API paths to the backend.
-
-## Local Development (Backend)
+### 3. Start the application
 
 ```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-
-# Run migrations
-alembic upgrade head
-
-# Start API
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+docker compose up -d --build
 ```
 
-## Database Migrations
-
-From `backend/`:
-
-```bash
-alembic revision --autogenerate -m "description"
-alembic upgrade head
-```
-
-Via Docker:
+### 4. Apply database migrations
 
 ```bash
 docker compose exec app alembic upgrade head
 ```
 
-See `backend/migrate.md` for more details.
+### Service Endpoints
 
-## Evaluations
+| Service | URL |
+|---|---|
+| Web Application | http://localhost:5173 |
+| FastAPI / Swagger UI | http://localhost:8000/docs |
+| Flower | http://localhost:5555 |
+| RabbitMQ Management | http://localhost:15672 |
+| MinIO Console | http://localhost:9001 |
+| Qdrant Dashboard | http://localhost:6333/dashboard |
+| DbGate | http://localhost:3000 |
 
-```bash
-cd backend
-python run_evaluations.py --dataset AgenticAIReportGoldens --evaluator correctness
-```
+## Documentation
+
+Detailed technical documentation is organized under the `docs/` directory.
+
+| Document | Description |
+|---|---|
+| System Architecture | Service topology, component responsibilities and design decisions |
+| Ingestion Pipeline | Document processing, deduplication, distributed execution and reliability |
+| Query Pipeline | Retrieval, conversational context and LLM response generation |
+| Backend Architecture | Design patterns, dependency management and application layers |
+| API Reference | Endpoints, request schemas and authentication |
+| Development & Operations | Configuration, migrations, deployment and operational commands |
+
+## Project Status
+
+Actively developed as a hands-on exploration of conversational AI systems, distributed backend architecture, and reliable document processing.
+
+Current development focuses on system reliability, scalability, maintainability, and production-oriented engineering practices.
