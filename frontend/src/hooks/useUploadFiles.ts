@@ -1,6 +1,7 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { uploadFiles } from "../api/upload.api";
 import { ApiError } from "../api/client";
+import { queryKeys } from "../lib/queryKeys";
 import { useUploadStore, type UploadFile } from "../stores/uploadStore";
 
 export interface UploadFilesVariables {
@@ -13,8 +14,12 @@ interface UploadMutationContext {
 }
 
 export function useUploadFiles() {
+  const queryClient = useQueryClient();
   const addFiles = useUploadStore((state) => state.addFiles);
   const updateStatus = useUploadStore((state) => state.updateStatus);
+  const reconcileUploadedFiles = useUploadStore(
+    (state) => state.reconcileUploadedFiles,
+  );
 
   return useMutation({
     mutationFn: ({ sessionId, files }: UploadFilesVariables) =>
@@ -28,10 +33,13 @@ export function useUploadFiles() {
       return { entries } satisfies UploadMutationContext;
     },
 
-    onSuccess: (_data, { sessionId }, context) => {
-      for (const entry of context?.entries ?? []) {
-        updateStatus(sessionId, entry.id, "uploaded");
-      }
+    onSuccess: (data, { sessionId }, context) => {
+      reconcileUploadedFiles(
+        sessionId,
+        context?.entries ?? [],
+        data.file_keys,
+      );
+      queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
     },
 
     onError: (error, { sessionId }, context) => {

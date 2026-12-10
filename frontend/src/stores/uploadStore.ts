@@ -1,4 +1,10 @@
 import { create } from "zustand";
+import type { SessionDocumentRead } from "../types/api";
+import {
+  displayDocumentName,
+  fileKeyBasename,
+  matchUploadFileKeys,
+} from "../lib/fileUtils";
 
 export type UploadFileStatus =
   | "queued"
@@ -14,6 +20,50 @@ export interface UploadFile {
   size: number;
   status: UploadFileStatus;
   error?: string;
+  fileKey?: string;
+}
+
+function mergeUploadFile(current: UploadFile, incoming: UploadFile): UploadFile {
+  const preferred = incoming.size > current.size ? incoming : current;
+  const other = preferred === current ? incoming : current;
+
+  return {
+    id: current.id,
+    fileKey: current.fileKey ?? incoming.fileKey,
+    name: preferred.name,
+    size: preferred.size,
+    status: preferred.status,
+    error:
+      preferred.status === "error"
+        ? (preferred.error ?? other.error)
+        : undefined,
+  };
+}
+
+function collapseUploadFiles(files: UploadFile[]): UploadFile[] {
+  const nextFiles: UploadFile[] = [];
+  const indexByKey = new Map<string, number>();
+
+  for (const file of files) {
+    if (!file.fileKey) {
+      nextFiles.push(file);
+      continue;
+    }
+
+    const existingIndex = indexByKey.get(file.fileKey);
+    if (existingIndex === undefined) {
+      indexByKey.set(file.fileKey, nextFiles.length);
+      nextFiles.push(file);
+      continue;
+    }
+
+    const existing = nextFiles[existingIndex];
+    if (existing) {
+      nextFiles[existingIndex] = mergeUploadFile(existing, file);
+    }
+  }
+
+  return nextFiles;
 }
 
 interface UploadState {
@@ -30,9 +80,14 @@ interface UploadState {
     status: UploadFileStatus,
     error?: string,
   ) => void;
+  reconcileUploadedFiles: (
+    sessionId: string,
+    entries: Array<{ id: string; name: string }>,
+    fileKeys: string[],
+  ) => void;
   setDocumentsFromApi: (
     sessionId: string,
-    documents: Array<{ file_key: string; name: string }>,
+    documents: SessionDocumentRead[],
   ) => void;
   clearSession: (sessionId: string) => void;
   reset: () => void;
@@ -98,25 +153,95 @@ export const useUploadStore = create<UploadState>((set) => ({
       };
     }),
 
-  setDocumentsFromApi: (sessionId, documents) =>
+  reconcileUploadedFiles: (sessionId, entries, fileKeys) =>
     set((state) => {
-      const existing = state.filesBySession[sessionId] ?? [];
-      const existingByName = new Map(existing.map((file) => [file.name, file]));
+      const sessionFiles = state.filesBySession[sessionId];
+      if (!sessionFiles) {
+        return state;
+      }
 
-      for (const document of documents) {
-        const current = existingByName.get(document.name);
-        if (current) {
-          existingByName.set(document.name, {
-            ...current,
-            status: "ready",
+      const assignments = matchUploadFileKeys(entries, fileKeys);
+      const entryIds = new Set(entries.map((entry) => entry.id));
+      const assignedKeys = new Set(assignments.values());
+      const nextFiles = sessionFiles.flatMap((file) => {
+        if (!entryIds.has(file.id)) {
+          return [file];
+        }
+
+        const fileKey = assignments.get(file.id);
+        if (!fileKey) {
+          return [];
+        }
+
+        return [
+          {
+            ...file,
+            fileKey,
+            status: "uploaded" as const,
             error: undefined,
-          });
+          },
+        ];
+      });
+
+      for (const fileKey of fileKeys) {
+        if (
+          assignedKeys.has(fileKey) ||
+          nextFiles.some((file) => file.fileKey === fileKey)
+        ) {
           continue;
         }
 
-        existingByName.set(document.name, {
-          id: crypto.randomUUID(),
-          name: document.name,
+        nextFiles.push({
+          id: fileKey,
+          fileKey,
+          name: displayDocumentName(fileKeyBasename(fileKey)),
+          size: 0,
+          status: "uploaded",
+        });
+      }
+
+      return {
+        filesBySession: {
+          ...state.filesBySession,
+          [sessionId]: collapseUploadFiles(nextFiles),
+        },
+      };
+    }),
+
+  setDocumentsFromApi: (sessionId, documents) =>
+    set((state) => {
+      const existing = state.filesBySession[sessionId] ?? [];
+      const serverKeys = new Set(documents.map((document) => document.file_key));
+      const seenKeys = new Set<string>();
+      const nextFiles: UploadFile[] = [];
+
+      for (const file of existing) {
+        if (file.fileKey) {
+          if (serverKeys.has(file.fileKey)) {
+            seenKeys.add(file.fileKey);
+          }
+          nextFiles.push(file);
+          continue;
+        }
+
+        if (
+          file.status === "queued" ||
+          file.status === "uploading" ||
+          file.status === "error"
+        ) {
+          nextFiles.push(file);
+        }
+      }
+
+      for (const document of documents) {
+        if (seenKeys.has(document.file_key)) {
+          continue;
+        }
+
+        nextFiles.push({
+          id: document.file_key,
+          fileKey: document.file_key,
+          name: displayDocumentName(document.name),
           size: 0,
           status: "ready",
         });
@@ -125,7 +250,7 @@ export const useUploadStore = create<UploadState>((set) => ({
       return {
         filesBySession: {
           ...state.filesBySession,
-          [sessionId]: Array.from(existingByName.values()),
+          [sessionId]: collapseUploadFiles(nextFiles),
         },
       };
     }),
