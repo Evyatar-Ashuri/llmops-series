@@ -41,7 +41,7 @@ export function ChatInput({ sessionId, disabled = false }: ChatInputProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="border-t border-slate-800 pt-4">
+    <form onSubmit={handleSubmit} className="shrink-0 border-t border-slate-800 pt-4">
       <div className="flex gap-2">
         <textarea
           value={message}

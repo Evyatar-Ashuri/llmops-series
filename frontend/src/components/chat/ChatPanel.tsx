@@ -21,8 +21,8 @@ export function ChatPanel({ sessionId }: ChatPanelProps) {
   );
 
   return (
-    <section className="flex h-full min-h-0 flex-col rounded-xl border border-slate-800 bg-slate-900/40 p-4">
-      <header className="mb-3 border-b border-slate-800 pb-3">
+    <section className="flex h-full max-h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+      <header className="mb-3 shrink-0 border-b border-slate-800 pb-3">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
           Chat
         </h2>
@@ -37,7 +37,7 @@ export function ChatPanel({ sessionId }: ChatPanelProps) {
       </header>
 
       {!sessionId ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4">
+        <div className="flex h-0 min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto">
           <EmptyState
             title="No active session"
             description="Create a new chat to upload documents and start asking questions."

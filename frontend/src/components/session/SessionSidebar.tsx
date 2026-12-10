@@ -52,13 +52,15 @@ export function SessionSidebar({ activeSessionId }: SessionSidebarProps) {
   };
 
   return (
-    <>
-      <aside className="flex h-full flex-col rounded-xl border border-slate-800 bg-slate-900/40 p-4">
-        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+    <div className="h-full max-h-full min-h-0 min-w-0 overflow-hidden">
+      <aside className="flex h-full max-h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+        <h2 className="mb-3 shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-500">
           Sessions
         </h2>
 
-        <NewSessionButton />
+        <div className="shrink-0">
+          <NewSessionButton />
+        </div>
 
         {isLoading ? (
           <p className="mt-4 text-xs text-slate-500">Loading sessions...</p>
@@ -69,7 +71,7 @@ export function SessionSidebar({ activeSessionId }: SessionSidebarProps) {
         ) : null}
 
         {sessionIds.length > 0 ? (
-          <ul className="mt-4 flex-1 space-y-1 overflow-y-auto">
+          <ul className="mt-4 h-0 min-h-0 flex-1 space-y-1 overflow-y-auto">
             {sessionIds.map((id) => {
               const meta = sessionsById[id];
               return (
@@ -134,6 +136,6 @@ export function SessionSidebar({ activeSessionId }: SessionSidebarProps) {
           onConfirm={handleConfirmDelete}
         />
       ) : null}
-    </>
+    </div>
   );
 }

@@ -11,7 +11,7 @@ export function AppHeader({ user }: AppHeaderProps) {
   const displayName = user.full_name ?? user.email;
 
   return (
-    <header className="border-b border-slate-800 bg-slate-950/80 backdrop-blur">
+    <header className="shrink-0 border-b border-slate-800 bg-slate-950/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-3">
           <div

@@ -30,7 +30,7 @@ export function ChatPage() {
   }, [sessionId, registerSession]);
 
   return (
-    <div className="grid h-[calc(100vh-7rem)] grid-cols-1 gap-4 lg:grid-cols-[220px_1fr_260px]">
+    <div className="grid h-0 min-h-0 w-full min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 overflow-hidden lg:grid-cols-[220px_minmax(0,1fr)_260px] lg:grid-rows-[minmax(0,1fr)]">
       <SessionSidebar activeSessionId={sessionId ?? null} />
       <ChatPanel sessionId={sessionId ?? null} />
       <UploadPanel sessionId={sessionId ?? null} />

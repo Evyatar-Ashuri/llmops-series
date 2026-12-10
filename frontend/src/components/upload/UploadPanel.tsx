@@ -57,8 +57,8 @@ export function UploadPanel({ sessionId }: UploadPanelProps) {
   };
 
   return (
-    <aside className="flex h-full flex-col rounded-xl border border-slate-800 bg-slate-900/40 p-4">
-      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+    <aside className="flex h-full max-h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+      <h2 className="mb-3 shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-500">
         Documents
       </h2>
 
@@ -68,18 +68,22 @@ export function UploadPanel({ sessionId }: UploadPanelProps) {
         </p>
       ) : (
         <>
-          <FileDropzone
-            disabled={isPending}
-            onFilesSelected={handleFilesSelected}
-          />
+          <div className="shrink-0">
+            <FileDropzone
+              disabled={isPending}
+              onFilesSelected={handleFilesSelected}
+            />
 
-          {isError ? (
-            <div className="mt-2">
-              <ErrorMessage message={getUploadError(error)} />
-            </div>
-          ) : null}
+            {isError ? (
+              <div className="mt-2">
+                <ErrorMessage message={getUploadError(error)} />
+              </div>
+            ) : null}
+          </div>
 
-          <UploadProgressList files={files} />
+          <div className="h-0 min-h-0 flex-1 overflow-y-auto">
+            <UploadProgressList files={files} />
+          </div>
         </>
       )}
     </aside>
