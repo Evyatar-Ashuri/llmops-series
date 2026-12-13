@@ -29,7 +29,7 @@ Thumbs.db
 # --- Environment Secrets ---
 .env
 .env.*
-! .env.example
+!.env.example
 
 # --- Notebooks ---
 .ipynb_checkpoints/

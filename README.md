@@ -99,14 +99,12 @@ The backend emphasizes modularity, reliability, and separation of concerns throu
 ## Repository Structure
 
 ```text
-llmops-series/
-├── backend/                       # API, domain logic, RAG and workers
-├── frontend/                      # React application
-├── docs/                          # Technical documentation
-├── notebook/                      # Experiments and research
-├── docker-compose.yml             # Development environment
-├── docker-compose.production.yml  # Production-oriented configuration
-└── .env.example                   # Environment configuration template
+llmops_series/
+├── backend/             # API, domain logic, RAG, workers, and migrations
+├── frontend/            # React application
+├── docs/                # Technical documentation
+├── docker-compose.yml   # Local development environment
+└── .env.example         # Environment configuration template
 ```
 
 ## Getting Started
@@ -123,11 +121,11 @@ llmops-series/
 cp .env.example .env
 ```
 
-Configure the required credentials and environment variables in `.env`.
+Fill in the required credentials in `.env`. Comments in `.env.example` separate required values, optional values, Compose overrides, and names the application does not read. Register the Google redirect URI `http://localhost:8000/auth/google/callback`.
 
 ### 2. Prepare the AI models
 
-Ensure Ollama is running locally and download the required models:
+Ensure Ollama is running locally and download the required models. Containers use the base URL in `backend/app/config/config.yaml` (`http://host.docker.internal:11434`):
 
 ```bash
 ollama pull mistral
@@ -160,16 +158,15 @@ docker compose exec app alembic upgrade head
 
 ## Documentation
 
-Detailed technical documentation is organized under the `docs/` directory.
+The current documentation set is [`docs/project-knowledge/`](docs/project-knowledge/INDEX.md).
 
 | Document | Description |
 |---|---|
-| System Architecture | Service topology, component responsibilities and design decisions |
-| Ingestion Pipeline | Document processing, deduplication, distributed execution and reliability |
-| Query Pipeline | Retrieval, conversational context and LLM response generation |
-| Backend Architecture | Design patterns, dependency management and application layers |
-| API Reference | Endpoints, request schemas and authentication |
-| Development & Operations | Configuration, migrations, deployment and operational commands |
+| [System Architecture](docs/project-knowledge/02_architecture.md) | Service topology, component responsibilities, and design decisions |
+| [Ingestion and Query Pipelines](docs/project-knowledge/05_rag_pipeline.md) | Document processing, retrieval, conversational context, and response generation |
+| [Backend Architecture](docs/project-knowledge/03_backend.md) | Design patterns, dependency management, and application layers |
+| [API Reference](docs/project-knowledge/06_api_reference.md) | Endpoints, request schemas, and authentication |
+| [Development and Operations](docs/project-knowledge/07_configuration.md) | Configuration, migrations, and local operational commands |
 
 ## Project Status
 

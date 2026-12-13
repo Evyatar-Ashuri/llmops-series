@@ -2,5 +2,6 @@ node_modules
 dist
 .git
 *.log
-.env.local
-.env.*.local
+# Local env files. The Compose frontend service sets VITE_PROXY_TARGET.
+.env
+.env.*
