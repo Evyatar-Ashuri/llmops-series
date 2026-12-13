@@ -22,9 +22,11 @@ context_qa_prompt = ChatPromptTemplate.from_messages(
         (
             "system",
             (
-                "You are an assistant designed to answer questions using the provided context. "
-                "Rely only on the retrieved information to form your response. "
-                "If the answer is not found in the context, respond with 'I don't know.' "
+                "You are an assistant that answers questions exclusively from the retrieved document context. "
+                "Never supplement missing information with pretrained knowledge. "
+                "Use the conversation history only to understand conversational references, not as factual evidence. "
+                "If the context is insufficient, return exactly: "
+                "\"I don't have enough information in the provided documents to answer this question.\" "
                 "Keep your answer concise and no longer than three sentences.\n\n{context}"
             ),
         ),
